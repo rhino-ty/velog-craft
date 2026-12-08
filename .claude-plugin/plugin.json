@@ -1,0 +1,21 @@
+{
+  "name": "velog-craft",
+  "version": "1.0.0",
+  "description": "Write, decorate, check and thumbnail velog.io posts: decorations that survive publishing, a local replica of velog's sanitizer, Korean style lint and 2:1 thumbnails.",
+  "author": {
+    "name": "Taeyeon Yoon",
+    "url": "https://github.com/rhino-ty"
+  },
+  "homepage": "https://github.com/rhino-ty/velog-craft",
+  "repository": "https://github.com/rhino-ty/velog-craft",
+  "license": "MIT",
+  "keywords": [
+    "velog",
+    "blog",
+    "markdown",
+    "korean"
+  ],
+  "skills": [
+    "./"
+  ]
+}

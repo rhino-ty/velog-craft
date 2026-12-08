@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* 바꿀 곳: --brand 색, 제목줄 · 큰 제목 · 진행 문구 · 체크 목록 · logo.svg. 농담은 글 속 사실에서 가져온다 */
+:root{--brand:#7048e8;--dark:#1b1040;--brand-text:#5f3dc4}
+html,body{margin:0;width:1200px;height:600px;overflow:hidden;background:#008080;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.win{position:absolute;left:150px;top:62px;width:900px;height:476px;background:#c0c0c0;box-sizing:border-box;
+ border:2px solid;border-color:#dfdfdf #000 #000 #dfdfdf;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080,6px 6px 0 rgba(0,0,0,.25)}
+.title{height:30px;margin:3px;display:flex;align-items:center;gap:7px;padding:0 4px;color:#fff;font-weight:700;font-size:17px;background:linear-gradient(90deg,#000080,#1084d0)}
+.title img{width:22px;height:22px}.title span{flex:1}
+.btns{display:flex;gap:2px}
+.btns b{width:22px;height:20px;background:#c0c0c0;color:#000;font-size:14px;line-height:19px;text-align:center;border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset -1px -1px #808080}
+.main{display:flex;height:360px;margin:0 3px}
+.banner{width:230px;flex:none;background:linear-gradient(180deg,var(--dark) 0%,var(--brand) 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+ border:2px solid;border-color:#808080 #fff #fff #808080;margin:10px 0 0 10px;box-sizing:border-box}
+.banner img{width:120px;height:120px}
+.banner .yr{color:#d1fae5;font-size:15px;font-weight:600;letter-spacing:.5px}
+.content{flex:1;padding:22px 30px 0 30px}
+h1{margin:0;font-size:30px;letter-spacing:-.5px}
+.sub{font-size:19px;margin-top:8px;color:#111}
+.sub b{color:var(--brand-text)}
+.lbl{font-size:16px;margin-top:22px;color:#000}
+.bar{margin-top:8px;height:28px;box-sizing:border-box;border:2px solid;border-color:#808080 #fff #fff #808080;background:#fff;padding:3px;display:flex;gap:3px}
+.bar i{width:17px;height:100%;background:#000080;flex:none}
+.time{font-size:16px;margin-top:8px;color:#222}
+.list{margin-top:18px;font-size:17px;display:grid;grid-template-columns:1fr 1fr;row-gap:9px;column-gap:16px}
+.cb{display:flex;align-items:center;gap:9px}
+.cb s{width:16px;height:16px;flex:none;background:#fff;border:2px solid;border-color:#808080 #fff #fff #808080;box-sizing:border-box;font-size:13px;line-height:11px;text-align:center;text-decoration:none;font-weight:900}
+.cb.off{color:#808080;text-shadow:1px 1px #fff}
+.cb.off s{background:#c0c0c0}
+.sep{margin:14px 12px 0;border-top:1px solid #808080;border-bottom:1px solid #fff}
+.buttons{display:flex;justify-content:flex-end;gap:10px;padding:14px 18px 0}
+.btn{width:128px;height:38px;box-sizing:border-box;background:#c0c0c0;border:2px solid;border-color:#fff #000 #000 #fff;box-shadow:inset -1px -1px #808080;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.btn.focus{outline:2px solid #000}
+.btn.off{color:#808080;text-shadow:1px 1px #fff;font-weight:600}
+.gap{width:12px}
+</style></head><body>
+<div class="win">
+ <div class="title"><img src="logo.svg"><span>내 서비스 설치 마법사</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div>
+ <div class="main">
+  <div class="banner"><img src="logo.svg"><div class="yr">v1 → v2</div></div>
+  <div class="content">
+   <h1>옛 서비스를 업그레이드하는 중</h1>
+   <div class="sub">오래된 코드를 <b>처음부터 다시</b> 설치합니다.</div>
+   <div class="lbl">설치하는 중: 다들 원하던 그 기능…</div>
+   <div class="bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+   <div class="time">남은 시간: 계산하는 중… (지금까지 N개월)</div>
+   <div class="list">
+    <div class="cb"><s>✓</s>기능 하나</div>
+    <div class="cb"><s>✓</s>기능 둘</div>
+    <div class="cb"><s>✓</s>기능 셋</div>
+    <div class="cb off"><s></s>개발자 추가 (1명 고정)</div>
+   </div>
+  </div>
+ </div>
+ <div class="sep"></div>
+ <div class="buttons"><div class="btn">&lt; 뒤로</div><div class="btn focus">다음 &gt;</div><div class="gap"></div><div class="btn off">취소</div></div>
+</div>
+</body></html>

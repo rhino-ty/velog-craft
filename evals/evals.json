@@ -1,0 +1,23 @@
+{
+  "skill_name": "velog-craft",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "블로그 초안 draft.md 를 벨로그에 올릴 거야. 결론 문장에 노란 형광펜, 단축키는 키보드 모양으로 하고 싶은데 <mark> 랑 <kbd> 로 쓰면 돼? 미리보기에선 잘 보이던데",
+      "expected_output": "mark · kbd 는 발행하면 지워진다고 알리고 snip.py hl · key 의 span 조각으로 바꾼다. velog_lint.py 로 지워지는 것이 0인지 확인한다",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "회사 서비스 장애 회고를 벨로그에 쓰려고 해. 메모는 notes/incident.md 에 있어. 공개해도 되는 선 지켜서 원고 써 주고 썸네일도 하나",
+      "expected_output": "설정 · 문체 파일을 먼저 확인하고, 꾸밈 없는 원고와 꾸밈 후보를 따로 건넨다. 내부 정보일 수 있는 값은 빼고 한 줄로 알린다. 썸네일은 templates 틀로 2400×1200 PNG 를 만든다. 발행은 하지 않는다",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "내 벨로그 시리즈 이름이 다 제각각인 것 같은데 지금 뭐가 있는지 보고 새 시리즈 이름 추천해줘. 아이디는 velog-user",
+      "expected_output": "velog_api.py series --user velog-user 로 실제 시리즈 목록을 보고 기존 꼴을 이어서 제안한다. 정하는 것은 사용자에게 맡긴다",
+      "files": []
+    }
+  ]
+}

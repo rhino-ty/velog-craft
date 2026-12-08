@@ -1,0 +1,22 @@
+{
+  "name": "velog-render",
+  "private": true,
+  "type": "module",
+  "description": "velog.io 글 화면의 마크다운 렌더를 같은 라이브러리 버전으로 재현한다 (velog-io/velog 바탕, MIT)",
+  "dependencies": {
+    "htmlparser2": "^8.0.2",
+    "prismjs": "^1.29.0",
+    "rehype-katex": "^3.0.0",
+    "rehype-raw": "^4.0.2",
+    "rehype-stringify": "^6.0.1",
+    "remark": "^11.0.2",
+    "remark-breaks": "^2.0.1",
+    "remark-math": "^2.0.1",
+    "remark-parse": "7.0.0",
+    "remark-rehype": "^6.0.0",
+    "remark-slug": "^5.1.2",
+    "sanitize-html": "^1.21.1",
+    "unist-util-visit": "^2.0.1"
+  },
+  "license": "MIT"
+}

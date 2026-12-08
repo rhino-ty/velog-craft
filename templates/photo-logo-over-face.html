@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* 사진 + 로고 머리. 바꿀 곳: photo.jpg(Unsplash 무료 사진, 받아서 이 파일 옆에 둔다),
+   .mark 의 left · top · width(얼굴이 안 보일 만큼 크게), 기울기 */
+html,body{margin:0;width:1200px;height:600px;overflow:hidden;background:#ddd}
+.bg{position:absolute;left:0;top:-165px;width:1200px;height:900px;object-fit:cover}
+.mark{position:absolute;left:60px;top:165px;width:505px;height:505px;transform:rotate(-6deg);filter:drop-shadow(0 7px 12px rgba(0,0,0,.25))}
+</style></head><body>
+<img class="bg" src="photo.jpg"><img class="mark" src="logo.svg">
+</body></html>

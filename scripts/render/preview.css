@@ -1,0 +1,14 @@
+/* 벨로그 본문과 비슷하게 보이게 하는 최소 CSS. 정확한 재현이 아니라 눈으로 확인하는 용도 */
+body{margin:0;background:#fff;color:#212529;font-family:-apple-system,"Apple SD Gothic Neo","Pretendard",sans-serif}
+.velog{max-width:768px;margin:48px auto;padding:0 16px;font-size:18px;line-height:1.7;word-break:keep-all}
+.velog h1,.velog h2,.velog h3{line-height:1.5;margin:2.5rem 0 1rem}
+.velog img{max-width:100%;height:auto;display:block;margin-top:1.5rem;margin-bottom:1.5rem}
+.velog p img{margin:3rem auto}  /* velog-client Typography.tsx: 문단 속 그림은 가운데, 위아래 3rem */
+.velog blockquote{border-left:4px solid #20c997;background:#f8f9fa;margin:2rem 0;padding:1rem 1rem 1rem 2rem}
+.velog pre{background:#fbfcfd;border:1px solid #e9ecef;padding:1rem;border-radius:4px;overflow:auto;font-size:14px}
+.velog code{font-family:"Fira Mono",monospace}
+.velog :not(pre)>code{background:#e9ecef;padding:.2em .4em;border-radius:3px;font-size:85%}
+.velog table{border-collapse:collapse;margin:1.5rem 0}
+.velog th,.velog td{border:1px solid #dee2e6;padding:.4rem .8rem}
+.velog iframe.embed{width:100%;aspect-ratio:16/9;border:0}
+.velog hr{border:0;border-top:1px solid #e9ecef;margin:2rem 0}

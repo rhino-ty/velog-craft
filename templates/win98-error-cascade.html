@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* 바꿀 곳: 창 제목(날짜 · 사유), 메시지, 마지막 창의 결과 줄, logo.svg. 숫자는 글에 있는 사실만 */
+
+html,body{margin:0;width:1200px;height:600px;overflow:hidden;background:#008080;font-family:"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.win{position:absolute;width:600px;height:250px;background:#c0c0c0;box-sizing:border-box;
+ border:2px solid;border-color:#dfdfdf #000 #000 #dfdfdf;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080}
+.title{height:30px;margin:3px;display:flex;align-items:center;gap:7px;padding:0 4px;color:#fff;font-weight:700;font-size:17px}
+.active .title{background:linear-gradient(90deg,#000080,#1084d0)}
+.inactive .title{background:linear-gradient(90deg,#808080,#b5b5b5);color:#d4d0c8}
+.title img{width:22px;height:22px}
+.title span{flex:1;white-space:nowrap}
+.btns{display:flex;gap:2px}
+.btns b{width:22px;height:20px;background:#c0c0c0;color:#000;font-size:14px;line-height:19px;text-align:center;
+ border:1px solid;border-color:#fff #000 #000 #fff;box-shadow:inset -1px -1px #808080}
+.btns b:last-child{margin-left:2px}
+.body{display:flex;align-items:center;gap:26px;padding:28px 34px 0}
+.icon{width:62px;height:62px;border-radius:50%;color:#fff;font-size:44px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:2px 2px 0 #808080}
+.icon.x{background:#e00000}
+.icon.ok{background:#40c057}
+.msg{font-size:30px;font-weight:700;color:#000;letter-spacing:-0.5px}
+.msg small{display:block;font-size:18px;font-weight:500;color:#333;margin-top:8px;letter-spacing:0}
+.buttons{position:absolute;bottom:20px;left:0;right:0;display:flex;justify-content:center;gap:18px}
+.btn{width:132px;height:40px;background:#c0c0c0;box-sizing:border-box;border:2px solid;border-color:#fff #000 #000 #fff;
+ box-shadow:inset -1px -1px #808080;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:700}
+.btn.focus{outline:2px solid #000}
+.btn.focus span{outline:1px dotted #000;outline-offset:4px;padding:0 6px}
+.cursor{position:absolute}
+</style></head><body><div class="win inactive" style="left:225px;top:100px"><div class="title"><img src="logo.svg"><span>1번째 시도 · 빌드 실패</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div><div class="body"><div class="icon x">×</div><div class="msg">작업이 실패했습니다.</div></div></div><div class="win inactive" style="left:255px;top:130px"><div class="title"><img src="logo.svg"><span>2번째 시도 · 테스트 실패</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div><div class="body"><div class="icon x">×</div><div class="msg">작업이 실패했습니다.</div></div></div><div class="win inactive" style="left:285px;top:160px"><div class="title"><img src="logo.svg"><span>3번째 시도 · 타입 오류</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div><div class="body"><div class="icon x">×</div><div class="msg">작업이 실패했습니다.</div></div></div><div class="win inactive" style="left:315px;top:190px"><div class="title"><img src="logo.svg"><span>4번째 시도 · 린트 오류</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div><div class="body"><div class="icon x">×</div><div class="msg">작업이 실패했습니다.</div></div></div><div class="win inactive" style="left:345px;top:220px"><div class="title"><img src="logo.svg"><span>5번째 시도 · 시간 초과</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div><div class="body"><div class="icon x">×</div><div class="msg">작업이 실패했습니다.</div></div></div><div class="win active" style="left:375px;top:250px"><div class="title"><img src="logo.svg"><span>6번째 시도 · 배포</span><div class="btns"><b>_</b><b>□</b><b>×</b></div></div>
+<div class="body"><div class="icon ok">✓</div><div class="msg">배포되었습니다.<small>시도 6번 · 3일</small></div></div>
+<div class="buttons"><div class="btn focus"><span>확인</span></div><div class="btn"><span>진짜요?</span></div></div></div><svg class="cursor" style="left:795px;top:454px" viewBox="0 0 12 19" width="30" height="47"><path d="M0 0 L0 15 L4 11 L7 18 L9 17 L6 10 L11 10 Z" fill="#fff" stroke="#000" stroke-width="1"/></svg></body></html>
