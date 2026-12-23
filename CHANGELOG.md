@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-23
+
 벨로그 글 화면이 새 클라이언트로 바뀌면서 발행 화면이 지우는 것이 늘었다. 2026-12-23 공개 글로 다시 쟀다 (`ref/velog-renderer.md`).
 
 ### 바뀜
@@ -11,6 +13,7 @@
 - 발행 화면 재현: 글쓴이가 쓴 HTML 의 `style` 을 태그를 가리지 않고 지우고, 글쓴이가 쓴 `<svg>` 를 지운다. KaTeX 가 만든 style · svg 는 남기되 `background-color` 는 지운다. `!youtube[…]` 같은 임베드는 변환하지 않는다. 태그째 지워지면 그 속성 줄은 따로 보고하지 않는다
 - 검사기: `[render]` 줄에 행 번호와 대신 쓸 것을 붙인다. `[embed]` 는 한 줄에 혼자 있어도 고칠 것이다. 새 검사 `[bold]`: 발행 화면이 CommonMark 규칙이라 닫히지 않는 `**` 를 잡는다
 - 조각: `hl` · `color` · `underline` · `divider` 는 대안을 알리고 멈춘다. `key` 는 인라인 코드, `progress` 는 배지 그림, `youtube` 는 썸네일 그림 링크를 낸다. 수식 글자색 `texcolor` 를 더했다
+- 공개 API: `velog_api.py` 와 `doctor --online` 이 응답을 멈춘 `v2.velog.io/graphql` 대신 `v3.velog.io/graphql` 을 쓴다. v3 는 인자를 `input: {...}` 하나로 받는다. 주소는 `velog_api.API` 한 곳에 둔다
 - 문서: `SKILL.md` · `ref/velog-renderer.md` · `ref/decorations.md` · README 를 실측에 맞췄다
 
 ## [1.0.0] - 2026-12-08

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""velog 공개 GraphQL(v2.velog.io/graphql)로 글 · 시리즈를 읽는다. 쓰기는 하지 않는다.
+"""velog 공개 GraphQL(v3.velog.io/graphql)로 글 · 시리즈를 읽는다. 쓰기는 하지 않는다.
+
+v2.velog.io 는 2026-12 에 응답을 멈췄다. v3 는 인자를 input: {...} 하나로 받는다.
 
   velog_api.py series [--user 아이디]              시리즈 이름 · 글 수 (이름 짓는 꼴 확인용)
   velog_api.py posts [--user 아이디] [--n 30]      최근 글 제목 · 시리즈 · 태그 · 발행일
@@ -19,14 +21,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vc_config as C  # noqa: E402
 
-API = 'https://v2.velog.io/graphql'
+API = 'https://v3.velog.io/graphql'
 
 
 def gql(query, variables=None):
     req = urllib.request.Request(
         API, data=json.dumps({'query': query, 'variables': variables or {}}).encode(),
         headers={'Content-Type': 'application/json', 'User-Agent': 'velog-craft'})
-    d = json.load(urllib.request.urlopen(req, timeout=20))
+    try:
+        d = json.load(urllib.request.urlopen(req, timeout=20))
+    except OSError as e:
+        sys.exit(f'벨로그 API 에 닿지 못했다 ({API}): {e}. 주소가 또 바뀌었으면 velog.io 글 화면의 네트워크 요청에서 graphql 주소를 찾는다')
     if d.get('errors'):
         sys.exit(json.dumps(d['errors'], ensure_ascii=False))
     return d['data']
@@ -43,14 +48,14 @@ def main():
     a.user = C.username(a.user)
 
     if a.cmd == 'series':
-        rows = gql('query($u:String!){seriesList(username:$u){name url_slug posts_count updated_at}}',
+        rows = gql('query($u:String!){seriesList(input:{username:$u}){name url_slug posts_count updated_at}}',
                    {'u': a.user})['seriesList']
         for r in sorted(rows, key=lambda r: r['updated_at'], reverse=True):
             print(f"{r['updated_at'][:10]}  {r['posts_count']:>3}편  {r['name'].strip()}")
     elif a.cmd == 'posts':
         out, cursor = [], None
         while len(out) < a.n:
-            batch = gql('query($u:String!,$c:ID,$l:Int){posts(username:$u,cursor:$c,limit:$l)'
+            batch = gql('query($u:String!,$c:ID,$l:Int){posts(input:{username:$u,cursor:$c,limit:$l})'
                         '{id title url_slug released_at tags series{name}}}',
                         {'u': a.user, 'c': cursor, 'l': min(50, a.n - len(out))})['posts']
             if not batch:
@@ -67,7 +72,7 @@ def main():
         if a.cmd == 'url':
             print(f'https://velog.io/@{a.user}/{a.slug}')
             return
-        p = gql('query($u:String!,$s:String!){post(username:$u,url_slug:$s){title thumbnail short_description '
+        p = gql('query($u:String!,$s:String!){post(input:{username:$u,url_slug:$s}){title thumbnail short_description '
                 'tags is_private released_at updated_at series{name url_slug} body}}',
                 {'u': a.user, 's': a.slug})['post']
         if not p:
