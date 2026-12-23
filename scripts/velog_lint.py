@@ -12,7 +12,8 @@
     cliche     '알아보겠습니다' 같은 상투어                                확인할 것
   공개
     terms      단어 목록에 걸린 단어 (내부 정보일 수 있는 것)              확인할 것
-               목록은 설정의 terms · 원고 경로로 고른 프로젝트의 terms · --terms 파일
+               목록은 설정의 terms · 원고 경로로 고른 프로젝트의 terms · --terms 파일.
+               코드 블록 · 인라인 코드 · 태그 · 주석 안도 본다
     leak       누구에게나 위험한 꼴: 사설 IP · AWS 키 · 계정 번호 · 웹훅 · 토큰 · 개인 키 ·
                internal · corp 호스트 · 메일 주소. 코드 블록 안도 본다     확인할 것
     comment    HTML 주석 <!-- -->: 화면에는 안 보여도 원문이 공개 API 로 읽힌다  확인할 것
@@ -207,6 +208,15 @@ class Report:
             self.items[level].append(item)
 
 
+def lint_terms(md, rep, terms):
+    # 원문이 통째로 공개되니 코드 블록 · 인라인 코드 · 태그 · 주석 안도 본다.
+    # 태그를 뺀 글도 같이 보는 까닭: '<b>월</b> 매출' 은 화면에서 이어져 보인다
+    for i, raw in enumerate(md.split('\n'), 1):
+        for pat, src in terms:
+            if re.search(pat, raw) or re.search(pat, strip_code(raw)):
+                rep.add('warn', 'terms', f'내부 정보일 수 있음 ({src}: {pat}). 공개해도 되는 값인지 확인', i, raw)
+
+
 def lint_leaks(md, rep):
     # 코드 블록 · 인라인 코드 안도 본다. 한 줄에 같은 종류는 한 번
     for i, raw in enumerate(md.split('\n'), 1):
@@ -300,7 +310,7 @@ def lint_wrap(md, rep):
     flush()
 
 
-def lint_lines(md, rep, terms):
+def lint_lines(md, rep):
     in_fence = False
     fence_langs = []
     prev_is_img = False
@@ -329,9 +339,6 @@ def lint_lines(md, rep, terms):
             rep.add('warn', 'italic', '한글 기울임: 굵게(**)로 바꾸거나 뺀다. 그림 캡션만 예외', i, raw)
         if CLICHE.search(line):
             rep.add('warn', 'cliche', '상투어: 장면이나 숫자로 바로 들어간다', i, raw)
-        for pat, src in terms:
-            if re.search(pat, line):
-                rep.add('warn', 'terms', f'내부 정보일 수 있음 ({src}: {pat}). 공개해도 되는 값인지 확인', i, raw)
         if '**' in line and broken_bold(re.sub(r'`[^`]*`', '', raw)):
             rep.add('error', 'bold', '** 가 닫히지 않아 글자로 보인다. 닫는 ** 앞이 ) > 같은 문장부호면 바로 뒤에 글자를 붙이지 않는다: '
                     "'**[이슈](주소)**에' → '[**이슈**](주소)에'", i, raw)
@@ -450,7 +457,8 @@ def main():
         sys.exit(2)
 
     rep = Report(off, levels)
-    fence_langs = lint_lines(md, rep, terms)
+    fence_langs = lint_lines(md, rep)
+    lint_terms(md, rep, terms)
     lint_leaks(md, rep)
     lint_comments(md, rep)
     lint_wrap(md, rep)

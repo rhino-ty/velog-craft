@@ -216,6 +216,32 @@ class Lint(Isolated):
         rep, _ = self.lint('이번 달 월 매출은 비밀.\n', '--terms', str(terms), '--off', 'render,lang')
         self.assertIn('terms', self.rules(rep, 'warn'))
 
+    def terms_lines(self, md):
+        terms = self.write('t.txt', '비밀단어\n월\\s?매출\n')
+        rep, code = self.lint(md, '--terms', str(terms), '--off', 'render,lang')
+        self.assertEqual(code, 0)  # 확인할 것이다
+        return [x['line'] for x in rep['warn'] if x['rule'] == 'terms']
+
+    def test_terms_inside_code_block(self):
+        self.assertEqual(self.terms_lines('본문이다.\n\n```bash\necho 비밀단어\n```\n'), [4])
+
+    def test_terms_on_code_fence_line(self):
+        self.assertEqual(self.terms_lines('```bash 비밀단어.sh\nls\n```\n'), [1])
+
+    def test_terms_inside_inline_code(self):
+        self.assertEqual(self.terms_lines('값은 `비밀단어` 다.\n'), [1])
+
+    def test_terms_inside_tag_and_comment(self):
+        # 화면에 안 보여도 원문 마크다운은 공개 API 로 읽힌다
+        self.assertEqual(self.terms_lines('<!-- 비밀단어 -->\n\n<img src="https://a.b/1.png" alt="비밀단어">\n'), [1, 3])
+
+    def test_terms_split_by_tag_or_repeated_is_reported_once(self):
+        self.assertEqual(self.terms_lines('<b>월</b> 매출이다.\n\n비밀단어 와 `비밀단어`\n'), [1, 3])
+
+    def test_style_checks_still_skip_code_block(self):
+        rep, _ = self.lint('```text\n한글 — 대쉬\n```\n', '--off', 'render,lang')
+        self.assertNotIn('dash', self.rules(rep, 'warn'))
+
     def test_project_terms_by_path_with_nfd(self):
         # macOS 는 한글 폴더 이름을 NFD 로 준다. 설정의 match 는 NFC 로 적혀 있어도 맞아야 한다
         terms = self.write('t.txt', '비밀단어\n')
