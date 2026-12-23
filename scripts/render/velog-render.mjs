@@ -5,14 +5,20 @@
 //   apps/web/src/components/MarkdownRender/utils.ts  (htmlFilter = sanitize-html 설정)
 //   apps/web/src/lib/remark/embedPlugin.ts · prismPlugin.ts · apps/web/src/lib/katexWhiteList.ts
 //   라이선스 전문은 저장소의 THIRD_PARTY_NOTICES.md
-// 바꾼 것 (실제 글 화면에 맞춤, 근거는 ref/velog-renderer.md):
-//   1. img 허용 속성: src → src · alt · width · height  (발행한 글의 DOM 에 alt · width 가 남는다)
-//   2. 코드 언어에 dart · docker 를 더한다 (글 화면이 쓰는 클라이언트가 불러오는 언어)
-// velog.io 의 글 보기 화면은 velog-io/velog 의 Next.js 앱이 아니라 예전 클라이언트(velopert/velog-client)가 그린다.
-// 두 저장소의 렌더 로직은 위 두 가지 말고 같다.
 //
-// 핵심: 글쓰기 화면 미리보기는 htmlFilter 를 거치지 않는다.
-//       그래서 미리보기에 보여도 발행하면 사라지는 것이 생긴다. 이 스크립트는 그 차이를 보고한다.
+// 2026-12 에 velog.io 의 글 화면이 새 클라이언트로 바뀌었다. 본문은 서버가 만든 HTML 이고 정화 설정은
+// 공개되어 있지 않다. 그래서 '발행 화면' 쪽은 공개 글의 원문(GraphQL body)과 화면 HTML 을 대조한 실측에 맞췄다
+// (근거와 표본: ref/velog-renderer.md). 위 바탕 코드와 다른 곳:
+//   1. 글쓴이가 쓴 HTML 의 style 속성은 태그를 가리지 않고 지워진다 (span 의 color · background-color 포함)
+//   2. 글쓴이가 쓴 <svg> 는 통째로 지워진다. KaTeX 가 수식을 그리려고 만드는 svg 와 style 은 남는다
+//      → 정화가 KaTeX 보다 먼저 글쓴이 HTML 에 걸리는 것처럼 동작한다. 그래서 KaTeX 전에 지운다
+//   3. KaTeX 가 만든 span 의 style 에서도 background-color 는 지워진다 (\colorbox 의 배경이 사라진다)
+//   4. !youtube[…] 같은 임베드 문법이 iframe 으로 바뀌지 않고 글자로 남는다
+//   5. img 는 src · alt · width · height 가 남는다
+//   6. 코드 언어에 dart · docker 를 더한다 (옛 글 화면 기준. 새 화면에서는 다시 재지 않았다)
+//
+// 미리보기: 옛 글쓰기 화면의 미리보기는 정화를 거치지 않았다. 새 편집기(CodeMirror 6)의 미리보기가 어떤지는
+//           확인하지 못했다. 이 스크립트는 '정화 없는 렌더'와 '발행 화면 재현'의 차이를 보고한다.
 //
 // 쓰는 법:
 //   node velog-render.mjs 글.md                 → 발행 시 지워지는 것 보고   (글.md 자리에 - 를 주면 표준 입력)
@@ -96,13 +102,15 @@ const kTags = ['math', 'annotation', 'semantics', 'mtext', 'mn', 'mo', 'mi', 'ms
   'munderover', 'msup', 'msub', 'msubsup', 'mfrac', 'mroot', 'msqrt', 'mtable', 'mtr', 'mtd', 'mlabeledtr',
   'mrow', 'menclose', 'mstyle', 'mpadded', 'mphantom', 'mglyph', 'svg', 'path', 'line']
 const kAttrs = Object.fromEntries(kTags.map((t) => [t, ['*']]))
-export const SPAN_STYLES = ['background-color', 'border-bottom-width', 'border-color', 'border-right-style',
+// KaTeX 가 만든 span 에서 남는 style 속성 (바탕 코드의 목록에서 background-color 를 뺐다, 실측 3)
+export const SPAN_STYLES = ['border-bottom-width', 'border-color', 'border-right-style',
   'border-right-width', 'border-top-width', 'border-style', 'border-width', 'bottom', 'color', 'height', 'left',
   'margin', 'margin-left', 'margin-right', 'margin-top', 'min-width', 'padding-left', 'position', 'top', 'width',
   'vertical-align']
-const kStyles = Object.fromEntries(SPAN_STYLES.map((s) => [s, [/.*/]]))
+const HEX_OR_RGB = [/^#(0x)?[0-9a-f]+$/i, /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/]
+const kStyles = { ...Object.fromEntries(SPAN_STYLES.map((s) => [s, [/.*/]])), color: HEX_OR_RGB }
 
-// ── htmlFilter (velog-io/velog utils.ts 바탕, img 속성만 바꿈)
+// ── htmlFilter (velog-io/velog utils.ts 바탕. img 속성과 span 스타일 목록을 바꿨다)
 export function htmlFilter(html) {
   const presanitized = html.replace(/ on\w+="[^"]*"/g, '')
   return sanitize(presanitized, {
@@ -121,7 +129,7 @@ export function htmlFilter(html) {
     },
     allowedStyles: {
       '*': {
-        color: [/^#(0x)?[0-9a-f]+$/i, /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/],
+        color: HEX_OR_RGB,
         'text-align': [/^left$/, /^right$/, /^center$/],
       },
       span: { ...kStyles },
@@ -130,15 +138,34 @@ export function htmlFilter(html) {
   })
 }
 
-export function renderPreview(markdown) {
+// 글쓴이가 쓴 HTML 에 정화가 먼저 걸리는 부분 (실측 1 · 2). rehype-raw 다음, KaTeX 전에 돈다
+function authorHtmlFilter() {
+  function strip(node) {
+    if (!node.children) return
+    node.children = node.children.filter((c) => !(c.type === 'element' && c.tagName === 'svg'))
+    for (const c of node.children) {
+      if (c.type === 'element' && c.properties) delete c.properties.style
+      strip(c)
+    }
+  }
+  return (tree) => strip(tree)
+}
+
+function render(markdown, published) {
+  let p = remark().use(breaks).use(remarkParse).use(slug).use(prismPlugin)
+  if (!published) p = p.use(embedPlugin) // 실측 4: 발행 화면에서는 임베드가 변환되지 않는다
+  p = p.use(remark2rehype, { allowDangerousHtml: true }).use(raw)
+  if (published) p = p.use(authorHtmlFilter)
+  p = p.use(math).use(katex).use(stringify)
   return new Promise((resolve, reject) => {
-    remark()
-      .use(breaks).use(remarkParse).use(slug).use(prismPlugin).use(embedPlugin)
-      .use(remark2rehype, { allowDangerousHtml: true })
-      .use(raw).use(math).use(katex).use(stringify)
-      .process(markdown, (err, file) => (err ? reject(err) : resolve(String(file))))
+    p.process(markdown, (err, file) => (err ? reject(err) : resolve(String(file))))
   })
 }
+
+// 정화 없는 렌더 (옛 미리보기와 같은 것)
+export const renderPreview = (markdown) => render(markdown, false)
+// 발행 화면 재현
+export const renderPublished = async (markdown) => htmlFilter(await render(markdown, true))
 
 // ── 미리보기와 발행본 비교: (태그, 속성, 스타일 속성) 단위로 센다
 function inventory(html) {
@@ -182,7 +209,7 @@ const HARMLESS = new Set(['<iframe frameborder>', '<iframe title>', '<iframe all
 
 export async function compare(markdown) {
   const preview = await renderPreview(markdown)
-  const published = htmlFilter(preview)
+  const published = await renderPublished(markdown)
   const a = inventory(`<body>${preview}</body>`)
   const b = inventory(`<body>${published}</body>`)
   const stripped = []
@@ -192,7 +219,13 @@ export async function compare(markdown) {
     const kept = b.get(k)?.n || 0
     if (kept < e.n) stripped.push({ what: k, lost: e.n - kept, example: e.ctx })
   }
-  return { preview, published, stripped }
+  // 태그째 지워진 것은 그 태그의 속성 줄을 따로 보고하지 않는다 (<svg> 가 빠지면 <svg width> 는 당연하다)
+  const lostTag = new Map(stripped.filter((s) => /^<[\w-]+>$/.test(s.what)).map((s) => [s.what.slice(1, -1), s.lost]))
+  const folded = stripped.filter((s) => {
+    const m = /^<([\w-]+)[ ]/.exec(s.what)
+    return !(m && lostTag.has(m[1]) && s.lost <= lostTag.get(m[1]))
+  })
+  return { preview, published, stripped: folded }
 }
 
 // ── CLI
@@ -207,9 +240,12 @@ if (isMain) {
   }
   if (args.includes('--self-test')) {
     const cases = [
-      ['<mark>x</mark>', true], ['<span style="color: #fa5252;">x</span>', false],
+      ['<mark>x</mark>', true], ['<span style="color: #fa5252;">x</span>', true],
+      ['<span style="background-color: #fff3bf; color: #212529;">x</span>', true],
+      ['<svg width="10" height="10"><path d="M0 0H10V10H0Z"/></svg>', true],
       ['<span style="font-size: 20px;">x</span>', true], ['<img src="https://a.b/c.png" width="50%">', false],
-      ['<details><summary>a</summary>b</details>', true], ['!youtube[abc]', false],
+      ['<details><summary>a</summary>b</details>', true], ['!youtube[abc]', true],
+      ['$x^2$', false], ['$\\sqrt{2}$', false], ['$\\color{#fa5252}{x}$', false], ['$\\colorbox{#fff3bf}{x}$', true],
     ]
     let fail = 0
     for (const [md, shouldStrip] of cases) {
@@ -238,7 +274,7 @@ if (isMain) {
   } else if (stripped.length === 0) {
     console.log('발행해도 지워지는 것 없음')
   } else {
-    console.log('미리보기에는 보이지만 발행하면 지워지는 것:')
+    console.log('정화 없는 렌더(미리보기)에는 있지만 발행 화면에서는 지워지는 것:')
     for (const s of stripped) console.log(`  ${s.what}  ×${s.lost}${s.example ? `   예: ${s.example}` : ''}`)
   }
   process.exit(stripped.length ? 1 : 0)

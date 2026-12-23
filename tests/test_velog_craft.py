@@ -56,14 +56,23 @@ class SnippetsSurvivePublish(unittest.TestCase):
     """snip.py 가 내놓는 조각은 전부 발행 후에도 남아야 한다. 이 스킬의 약속."""
 
     CASES = [
-        ['hl', '형광펜'], ['hl', '민트', '--tone', 'mint'], ['color', '빨강'], ['color', '파랑', '--tone', 'blue'],
-        ['underline', '밑줄'], ['underline', '이중', '--style', 'double'], ['underline', '형광', '--style', 'marker'],
-        ['key', 'Ctrl', 'Shift', 'P'], ['badge', 'Next.js', '--hex', '000000', '--logo', 'nextdotjs'],
+        ['key', 'Ctrl', 'Shift', 'P'], ['texcolor', 'Error'], ['texcolor', 'OK', '--tone', 'mint'],
+        ['badge', 'Next.js', '--hex', '000000', '--logo', 'nextdotjs'],
         ['stack', 'react', 'typescript'], ['counter', 'slug', '--user', 'someone'],
         ['velocard', '--user', 'someone'], ['ghcard', 'owner/repo'], ['side', 'https://a.b/1.png', 'https://a.b/2.png'],
-        ['img', 'https://a.b/1.png', '--width', '60%'], ['divider', '--style', 'wave'], ['divider', '--style', 'dots'],
-        ['progress', '70', '--label', '진행 70%'], ['youtube', 'dQw4w9WgXcQ', '--start', '30'],
+        ['img', 'https://a.b/1.png', '--width', '60%'], ['progress', '70', '--label', '진행'],
+        ['youtube', 'dQw4w9WgXcQ', '--start', '30'],
     ]
+    # 발행하면 지워져서 만들지 않는 조각. 멈추고 대안을 알려야 한다
+    GONE = [['hl', '형광펜'], ['color', '빨강'], ['underline', '밑줄'], ['divider']]
+
+    def test_gone_snippets_refuse_with_alternative(self):
+        for case in self.GONE:
+            with self.subTest(case=case):
+                r = py('snip.py', *case)
+                self.assertNotEqual(r.returncode, 0)
+                self.assertEqual(r.stdout, '')
+                self.assertRegex(r.stderr, r'굵게|---')
 
     def test_every_snippet_survives(self):
         for case in self.CASES:
@@ -89,12 +98,25 @@ class Render(unittest.TestCase):
         self.assertIn('<span style="font-size:…">', self.strips('<span style="font-size: 20px;">a</span>'))
         self.assertIn('<rect>', self.strips('<svg><rect width="1" height="1"/></svg>'))
         self.assertIn('<a rel>', self.strips('<a href="https://a.b" rel="noopener">a</a>'))
+        # 2026-12-23 실측: 글쓴이 style · svg · 임베드
+        self.assertIn('<span style="color:…">', self.strips('<span style="color: #fa5252;">a</span>'))
+        self.assertIn('<span style="background-color:…">',
+                      self.strips('<span style="background-color: #fff3bf; color: #212529;">a</span>'))
+        self.assertIn('<span style="border-width:…">',
+                      self.strips('<span style="border-width: 0 0 2.5px 0; border-style: solid;">a</span>'))
+        self.assertIn('<svg>', self.strips('<svg width="10" height="10"><path d="M0 0H10V10H0Z"/></svg>'))
+        self.assertIn('<iframe>', self.strips('!youtube[abc]'))
+        self.assertIn('<span style="background-color:…">', self.strips('$\\colorbox{#fff3bf}{x}$'))
 
     def test_known_keeps(self):
-        self.assertEqual(self.strips('<span style="color: #fa5252;">a</span>'), set())
-        self.assertEqual(self.strips('<img src="https://a.b/c.png" alt="x" width="50%">'), set())
+        self.assertEqual(self.strips('<img src="https://a.b/c.png" alt="x" width="50%" height="100">'), set())
+        self.assertEqual(self.strips('[![x](https://a.b/c.png)](https://a.b)'), set())
+        self.assertEqual(self.strips('<div class="box">a</div>'), set())
         self.assertEqual(self.strips('<a href="https://a.b" target="_blank">a</a>'), set())
         self.assertEqual(self.strips('$x^2$'), set())
+        self.assertEqual(self.strips('$H_2O$'), set())
+        self.assertEqual(self.strips('$\\sqrt{2}$'), set())  # KaTeX 가 그리는 svg 는 남는다
+        self.assertEqual(self.strips('$\\color{#fa5252}{\\text{x}}$'), set())
 
     def test_langs(self):
         langs = set(json.loads(run(['node', str(RENDER), '--langs']).stdout))
@@ -132,11 +154,57 @@ class Lint(Isolated):
         p = self.write('p.md', 'a')
         self.assertEqual(py('velog_lint.py', str(p), '--off', 'nope', env=self.env).returncode, 2)
 
-    def test_embed_alone(self):
-        rep, _ = self.lint('영상: !youtube[abc]\n', '--off', 'render,lang')
-        self.assertIn('embed', self.rules(rep, 'error'))
-        rep, _ = self.lint('!youtube[abc]\n', '--off', 'render,lang')
+    def test_embed_is_error_even_alone(self):
+        # 2026-12-23 실측: 혼자 있는 줄이어도 iframe 으로 바뀌지 않고 글자로 남는다
+        for md in ('영상: !youtube[abc]\n', '!youtube[abc]\n', '!twitter[a/status/1]\n'):
+            with self.subTest(md=md):
+                rep, _ = self.lint(md, '--off', 'render,lang')
+                self.assertIn('embed', self.rules(rep, 'error'))
+        rep, _ = self.lint('```\n!youtube[abc]\n```\n', '--off', 'render,lang')
         self.assertNotIn('embed', self.rules(rep, 'error'))
+
+    @unittest.skipUnless(HAS_RENDER, 'scripts/render 에서 npm ci 가 필요하다')
+    def test_highlighter_span_is_error_with_alternative(self):
+        md = '결론.\n\n<span style="background-color: #fff3bf; color: #212529;">배포는 3분 만에 끝났어요.</span>\n'
+        rep, code = self.lint(md)
+        self.assertEqual(code, 1)
+        renders = [x for x in rep['error'] if x['rule'] == 'render']
+        self.assertTrue(renders, rep)
+        self.assertTrue(all('굵게' in x['msg'] and '3행' in x['msg'] for x in renders), renders)
+
+    def test_bold_commonmark_flanking(self):
+        # 2026-12-23 실측: 발행 화면에서 이 두 꼴은 ** 가 글자로 남았다
+        for md in ('**[이슈](https://a.b)**에 남긴다.\n', '문제 **<span>화면</span>**도 붙인다.\n'):
+            with self.subTest(md=md):
+                rep, _ = self.lint(md, '--off', 'render,lang')
+                self.assertIn('bold', self.rules(rep, 'error'))
+        for md in ('**굵게**, **둘째**를 붙였다.\n', '[**이슈**](https://a.b)에 남긴다.\n', '**결론.** 다음 문장\n',
+                   '`**코드**는` 괜찮다\n'):
+            with self.subTest(md=md):
+                rep, _ = self.lint(md, '--off', 'render,lang')
+                self.assertNotIn('bold', self.rules(rep, 'error'))
+
+    @unittest.skipUnless(HAS_RENDER, 'scripts/render 에서 npm ci 가 필요하다')
+    def test_fenced_embed_does_not_hide_real_iframe(self):
+        rep, code = self.lint('```\n!youtube[abc]\n```\n\n<iframe src="https://example.com"></iframe>\n')
+        self.assertEqual(code, 1)
+        self.assertTrue(any(x['rule'] == 'render' and 'iframe' in x['msg'] for x in rep['error']), rep)
+
+    @unittest.skipUnless(HAS_RENDER, 'scripts/render 에서 npm ci 가 필요하다')
+    def test_colorbox_hint(self):
+        rep, code = self.lint('문단\n\n$\\colorbox{#fff3bf}{x}$\n')
+        self.assertEqual(code, 1)
+        msg = ' '.join(x['msg'] for x in rep['error'] if x['rule'] == 'render')
+        self.assertIn('colorbox', msg)
+        self.assertIn('3행', msg)
+
+    @unittest.skipUnless(HAS_RENDER, 'scripts/render 에서 npm ci 가 필요하다')
+    def test_surviving_markup_is_clean(self):
+        md = ('**굵게** 와 `Ctrl` + `V`.\n\n> 인용\n\n$x^2$ 와 $\\color{#fa5252}{\\text{Error}}$\n\n'
+              '<img src="https://a.b/c.png" alt="그림" width="60%">\n\n<a href="https://a.b" target="_blank">링크</a>\n')
+        rep, code = self.lint(md)
+        self.assertEqual([x for x in rep['error'] if x['rule'] == 'render'], [])
+        self.assertEqual(code, 0, rep)
 
     def test_terms_from_markdown_block(self):
         terms = self.write('map.md', '# 글에 쓰지 않는 것\n\n```velog-terms\n# 돈\n월\\s?매출\n```\n')
