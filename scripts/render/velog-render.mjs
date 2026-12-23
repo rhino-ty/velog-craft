@@ -120,7 +120,7 @@ export function htmlFilter(html) {
     allowedAttributes: {
       a: ['href', 'name', 'target'],
       img: ['src', 'alt', 'width', 'height'], // 바꾼 것 1 (velog-io/velog 는 ['src'])
-      iframe: ['src', 'allow', 'allowfullscreen', 'scrolling', 'class'],
+      iframe: ['src', 'allow', 'allowfullscreen', 'scrolling', 'class', 'title', 'frameborder'], // 2026-12-23: 유튜브 iframe 에 title · frameborder 가 남았다
       '*': ['class', 'id', 'aria-hidden'],
       span: ['style'],
       input: ['type'],

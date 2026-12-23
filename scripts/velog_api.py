@@ -4,6 +4,8 @@
 v2.velog.io 는 2026-12 에 응답을 멈췄다. v3 는 인자를 input: {...} 하나로 받는다.
 
   velog_api.py series [--user 아이디]              시리즈 이름 · 글 수 (이름 짓는 꼴 확인용)
+                                                   날짜 칸은 시리즈를 마지막으로 고친 날(updated_at)이다.
+                                                   시리즈를 시작한 해가 아니니 '2024년 시리즈' 처럼 읽지 않는다
   velog_api.py posts [--user 아이디] [--n 30]      최근 글 제목 · 시리즈 · 태그 · 발행일
   velog_api.py post 슬러그 [--user 아이디] [--md]   글 하나의 정보 (--md 면 본문 마크다운만 출력)
   velog_api.py url 슬러그 [--user 아이디]           글 주소
@@ -50,6 +52,7 @@ def main():
     if a.cmd == 'series':
         rows = gql('query($u:String!){seriesList(input:{username:$u}){name url_slug posts_count updated_at}}',
                    {'u': a.user})['seriesList']
+        print('마지막 수정일  글 수  시리즈 이름   (날짜는 시리즈를 마지막으로 고친 날, 시작한 날이 아니다)')
         for r in sorted(rows, key=lambda r: r['updated_at'], reverse=True):
             print(f"{r['updated_at'][:10]}  {r['posts_count']:>3}편  {r['name'].strip()}")
     elif a.cmd == 'posts':

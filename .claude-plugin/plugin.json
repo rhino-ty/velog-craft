@@ -1,6 +1,6 @@
 {
   "name": "velog-craft",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Write, decorate, check and thumbnail velog.io posts: decorations that survive publishing, a local replica of velog's sanitizer, Korean style lint and 2:1 thumbnails.",
   "author": {
     "name": "Taeyeon Yoon",

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """벨로그 본문에 붙여 넣을 꾸밈 조각을 만든다.
 
-여기서 만드는 것은 전부 '발행해도 남는' 문법만 쓴다 (ref/velog-renderer.md, 2026-12-23 실측).
+여기서 만드는 것은 전부 '발행해도 남는' 문법만 쓴다 (ref/velog-renderer.md, 2026-12-23 에 잰 기록).
 - 2026-12 부터 발행 화면은 글쓴이가 쓴 HTML 의 style 을 전부 지운다. 그래서 <span style> 로 하던
   형광펜 · 글자색 · 밑줄 · 키보드 상자는 만들지 않는다. hl · color · underline · divider 는 대안을 알리고 멈춘다
 - 그림(배지 · 카운터 · 카드 · 썸네일)은 <img src> 라서 어디서 오든 남는다. 링크로 감싼 그림도 남는다
@@ -24,7 +24,7 @@
   snip.py side 그림1 그림2 [그림3]        (그림 나란히: 표 한 줄)
   snip.py img 주소 --width 60%           (그림 폭 조절)
   snip.py progress 70 [--hex #12b886] [--label 진행]   (진행 배지 그림)
-  snip.py youtube 영상ID [--start 초]    (썸네일 그림을 영상 주소로 링크. 임베드는 변환되지 않는다)
+  snip.py youtube 영상ID ["라벨"] [--start 초]   (썸네일 그림을 영상 주소로 링크. 라벨은 --label 로도 준다)
 
   만들지 않는 것 (발행하면 지워진다): hl · color · underline · divider
 """
@@ -175,10 +175,12 @@ def main():
                f'{(a.hex or "12b886").lstrip("#")}?style=flat-square')
         out = f'![{label} {pct:g}%]({url})'
     elif k == 'youtube':
-        # !youtube[ID] 는 발행 화면에서 글자로 남는다. 썸네일 그림(img.youtube.com)을 영상 주소로 링크한다
+        # !youtube[ID] 는 발행 화면에서 글자로 남는다. 썸네일 그림(img.youtube.com)을 영상 주소로 링크한다.
+        # 원문 <iframe src="https://www.youtube.com/embed/ID"> 도 남지만 크기 지정이 지워진다 (ref/decorations.md)
         vid = xs[0]
+        label = a.label or (' '.join(xs[1:]) if len(xs) > 1 else 'YouTube 영상')
         watch = f'https://www.youtube.com/watch?v={vid}' + (f'&t={a.start}s' if a.start else '')
-        out = f'[![{a.label or "YouTube 영상"}](https://img.youtube.com/vi/{vid}/hqdefault.jpg)]({watch})'
+        out = f'[![{label}](https://img.youtube.com/vi/{vid}/hqdefault.jpg)]({watch})'
     else:
         sys.exit(f'모르는 종류: {k}')
     print(out)

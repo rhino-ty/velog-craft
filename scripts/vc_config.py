@@ -15,7 +15,7 @@
        "terms": ["이 프로젝트 글에만 쓰는 단어 목록 경로"],
        "voice": "이 프로젝트 글에만 더할 문체 파일 (선택)"}
     ],
-    "lint": {"off": ["끌 검사 이름"]}
+    "lint": {"off": ["끌 검사 이름"], "error": ["고칠 것으로 올릴 검사"], "warn": ["확인할 것으로 내릴 검사"]}
   }
 
 단어 목록 파일은 두 꼴을 읽는다.
@@ -115,3 +115,11 @@ def term_sources(src_path=None, extra=(), names=()):
 
 def lint_off():
     return set(load().get('lint', {}).get('off', []))
+
+
+def lint_levels():
+    # 검사 수준 바꾸기: {'dash': 'error', 'cliche': 'warn'} 꼴. error 가 warn 보다 앞선다
+    lint = load().get('lint', {})
+    levels = {r: 'warn' for r in lint.get('warn', [])}
+    levels.update({r: 'error' for r in lint.get('error', [])})
+    return levels

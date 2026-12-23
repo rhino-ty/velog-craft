@@ -107,9 +107,10 @@ def cmd_show(_a):
             print('  ' + check_file(t, '단어 목록', terms=True))
         if pr.get('voice'):
             print('  ' + check_file(pr['voice'], '문체'))
-    off = cfg.get('lint', {}).get('off', [])
-    if off:
-        print(f'꺼 둔 검사: {", ".join(off)}')
+    lint = cfg.get('lint', {})
+    for key, what in (('off', '꺼 둔 검사'), ('error', '고칠 것으로 올린 검사'), ('warn', '확인할 것으로 내린 검사')):
+        if lint.get(key):
+            print(f'{what}: {", ".join(lint[key])}')
 
 
 def version(cmd):

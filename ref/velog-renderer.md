@@ -14,7 +14,7 @@
 
 벨로그가 또 바꾸면 이 표와 `scripts/render/velog-render.mjs` 를 다시 맞춘다. 실제 글에서 남는 것이 이 표와 다르면 그게 신호다.
 
-### 실측 표
+### 잰 표 (2026-12-23 기록)
 
 | 원문에 쓴 것 | 발행 화면 | 표본 (공개 글) |
 |---|---|---|
@@ -29,7 +29,8 @@
 | `!twitter[…]` | 글자로 보인다 | `@sharlotte_04` |
 | `!codepen[…]` · `!codesandbox[…]` | 확인 못 함 (표본 없음). 같은 문법이라 같다고 본다 | |
 | 허용 밖 주소의 `<iframe>` | `src` 가 지워진 빈 상자 | `@superlipbalm`, `@oneuleun` |
-| 원문 `<iframe src="https://www.youtube.com/embed/…">` | 확인 못 함 (코드 블록 밖 표본을 못 찾았다) | |
+| 원문 `<iframe src="https://www.youtube.com/embed/…">` | **남는다.** `src` `title` `frameborder` `allow` `allowfullscreen` 이 남고 `width` · `height` 만 지워진다. 재생기로 그려진다 (폭 1024 화면에서 768×430, 폭 400 화면에서 368×430. 높이가 그대로라 폰에서는 위아래가 빈다) | `@zoepark` (스크립트 실행 뒤 DOM 까지 확인), `@otter275` (11개) |
+| 원문 codepen · codesandbox `<iframe>` | 확인 못 함 (표본 없음). 로컬 재현은 허용 주소로 둔다 | |
 | `<img>` 의 `src` `alt` `width` `height` | 남는다 (`loading` · `decoding` 이 붙는다) | `@kangciu`, `@thomaslee330`, `@myungwoo` |
 | 링크로 감싼 그림 `[![](그림)](주소)` | 남는다 | `@making-a-scene`, `@surim014` |
 | `<a target="_blank">` | 남는다. `rel` 은 없다 | `@dmb04109`, `@soo5289` |
@@ -65,7 +66,8 @@ MIT 라이선스인 `velog-io/velog` 의 렌더 코드를 바탕으로 하고, �
 
 `remark-breaks` → `remark-parse` → `remark-slug` → `prismPlugin` → `remark-rehype` → `rehype-raw` → (글쓴이 HTML 정화) → `remark-math` → `rehype-katex` → `rehype-stringify` → `filter()`
 
-- **줄바꿈 한 번이 그대로 줄바꿈이다** (`remark-breaks`). 문단을 나누려면 빈 줄
+- **줄바꿈 한 번이 그대로 줄바꿈이다** (`remark-breaks`). 문단을 나누려면 빈 줄. 깃허브 README 나 80자로 접은 글을 옮기면 문장 중간에서 줄이 끊겨 보인다 (검사 `[wrap]`)
+- **HTML 주석 `<!-- -->` 은 화면에 안 보이지만 원문에 남는다.** 공개 API(`post.body`)로 누구나 원문을 읽으니 메모를 주석으로 숨기지 않는다 (검사 `[comment]`)
 - **제목에 id 가 붙는다**. `[목차](#제목-그대로)` 로 글 안 링크가 된다. 오른쪽 목차는 h1~h3 로 자동 생성
 - **수식** `$…$` · `$$…$$` 은 KaTeX
 
@@ -77,6 +79,7 @@ MIT 라이선스인 `velog-io/velog` 의 렌더 코드를 바탕으로 하고, �
 |---|---|---|
 | `img` | `src` `alt` `width` `height` | 크기 조절은 `width="60%"` |
 | `a` | `href` `target` | 그림을 감싸도 남는다 (링크 카드) |
+| `iframe` (유튜브) | `src` `title` `frameborder` `allow` `allowfullscreen` | `width` · `height` 는 지워지고 768×430 으로 그려진다 (좁은 화면에서는 폭만 준다) |
 | 전부 | `class` `id` | **`style` 은 어느 태그든 지워진다** |
 | `ol` | `start` | 번호를 이어 갈 수 있다 |
 | `input` | `type` 만 | 체크리스트 `[x]` 도 빈 칸으로 보인다 |
@@ -93,8 +96,8 @@ MIT 라이선스인 `velog-io/velog` 의 렌더 코드를 바탕으로 하고, �
 | `span` 형광펜 · 글자색 · 밑줄, `<mark>` `<u>` | 결론 · 숫자는 **굵게**, 경고는 `>` 인용 한 줄, 영어 · 숫자 색은 수식 (`snip.py texcolor`) |
 | `<kbd>`, 테두리 `span` 키보드 상자 | 인라인 코드 `` `Ctrl` + `V` `` (`snip.py key`) |
 | `<svg>` 구분선 · 진행 막대 | `---`, 진행은 배지 그림 (`snip.py progress`), 그 밖은 PNG |
-| `!youtube[ID]` | 썸네일 그림을 영상 주소로 링크 (`snip.py youtube`) |
-| `!twitter` · `!codepen` · `!codesandbox`, 그 밖 iframe | 링크 카드 (`snip.py linkcard`) 또는 그냥 링크 |
+| `!youtube[ID]` | 썸네일 그림을 영상 주소로 링크 (`snip.py youtube`). 재생기가 필요하면 원문 `<iframe src="https://www.youtube.com/embed/ID">` (남는다, 크기 지정만 지워진다) |
+| `!twitter` · `!codepen` · `!codesandbox`, 허용 밖 주소의 iframe | 링크 카드 (`snip.py linkcard`) 또는 그냥 링크 |
 | `$\colorbox{…}$` | **굵게** |
 | `<details>` `<summary>` (접기) | 없다. 길면 글을 나눈다 |
 | `<sub>` `<sup>` | 수식 `$H_2O$` · `$x^2$` |

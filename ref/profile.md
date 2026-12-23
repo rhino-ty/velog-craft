@@ -21,7 +21,7 @@
       "voice": "/Users/me/notes/사이드프로젝트/글 규칙.md"
     }
   ],
-  "lint": { "off": [] }
+  "lint": { "off": [], "error": [], "warn": [] }
 }
 ```
 
@@ -33,7 +33,9 @@
 | `projects[].match` | 원고 파일 경로에 이 글자가 들어 있으면 그 프로젝트로 본다 (한글 경로도 된다. macOS 의 NFD 파일 이름을 NFC 로 맞춰 비교한다) |
 | `projects[].terms` | 그 프로젝트 글에만 쓰는 단어 목록. 검사기 `--project 이름` 으로도 고른다 |
 | `projects[].voice` | 그 프로젝트 글에만 더하는 규칙 (선택) |
-| `lint.off` | 끌 검사 이름 (`dash` `corner` `profanity` `italic` `cliche` `terms` `render` `embed` `lang` `checkbox` `http`) |
+| `lint.off` | 끌 검사 이름 (`dash` `corner` `profanity` `italic` `cliche` `terms` `leak` `comment` `render` `embed` `bold` `lang` `checkbox` `http` `image` `wrap`) |
+| `lint.error` | '고칠 것' 으로 올릴 검사 이름. 내 글에서는 꼭 고치는 문체 규칙(예: `dash`)을 여기에 둔다 |
+| `lint.warn` | '확인할 것' 으로 내릴 검사 이름 |
 
 경로에는 `~` 와 `$HOME` 을 쓸 수 있다.
 
