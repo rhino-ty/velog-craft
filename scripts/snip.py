@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
 """벨로그 본문에 붙여 넣을 꾸밈 조각을 만든다.
 
-여기서 만드는 것은 전부 '발행해도 남는' 문법만 쓴다 (ref/velog-renderer.md).
-- 글자 꾸밈은 <span style> 하나로 한다. 벨로그는 span 에만 style 을 남기고,
-  남기는 속성은 color · background-color · border-* · margin · padding-left · width 등 22개뿐이다.
-- 그림 위의 그림(배지 · 카운터 · 카드)은 <img src> 라서 어디서 오든 남는다.
-- 구분선 · 진행 막대는 인라인 SVG 의 <path> · <line> 으로 그린다. rect · circle · text 는 지워진다.
+여기서 만드는 것은 전부 '발행해도 남는' 문법만 쓴다 (ref/velog-renderer.md, 2026-12-23 실측).
+- 2026-12 부터 발행 화면은 글쓴이가 쓴 HTML 의 style 을 전부 지운다. 그래서 <span style> 로 하던
+  형광펜 · 글자색 · 밑줄 · 키보드 상자는 만들지 않는다. hl · color · underline · divider 는 대안을 알리고 멈춘다
+- 그림(배지 · 카운터 · 카드 · 썸네일)은 <img src> 라서 어디서 오든 남는다. 링크로 감싼 그림도 남는다
+- 글쓴이가 쓴 <svg> 는 통째로 지워진다. 수식(KaTeX)이 만드는 색과 그림은 남는다
 
 색 이름은 Velog Editor Plus 프리셋(open-color)과 같다.
 
 --user 를 주지 않으면 설정 파일의 username 을 쓴다 (scripts/vc_config.py).
 
 쓰는 법 (출력은 표준 출력, 그대로 복사해 붙인다):
-  snip.py hl "문장" [--tone yellow|mint|pink|blue|purple|gray]
-  snip.py color "문장" [--tone red|orange|mint|blue|purple|gray | --hex #123456]
-  snip.py underline "문장" [--style solid|dashed|double|marker] [--hex #12b886]
-  snip.py key Ctrl Shift P               (키보드 상자)
+  snip.py key Ctrl Shift P               (단축키: 인라인 코드를 + 로 잇는다)
+  snip.py texcolor "Error" [--tone red|orange|mint|blue|purple|gray | --hex #123456]
+                                         (수식으로 칠한 글자. 영어 · 숫자만. 한글은 본문과 다른 글꼴로 나온다)
   snip.py badge 이름 [--hex 000000] [--logo nextdotjs] [--logo-color white]
   snip.py stack next.js nestjs postgresql typescript   (기술 스택 배지. 표 한 줄로 나온다)
   snip.py counter velog-글-슬러그 [--user 아이디] [--label 조회]
@@ -24,9 +23,10 @@
   snip.py linkcard https://주소          (그 페이지의 og:image 로 링크 카드)
   snip.py side 그림1 그림2 [그림3]        (그림 나란히: 표 한 줄)
   snip.py img 주소 --width 60%           (그림 폭 조절)
-  snip.py divider [--style line|dashed|dots|wave] [--hex #12b886]
-  snip.py progress 70 [--hex #12b886] [--label "진행 70%"]
-  snip.py youtube 영상ID [--start 초]
+  snip.py progress 70 [--hex #12b886] [--label 진행]   (진행 배지 그림)
+  snip.py youtube 영상ID [--start 초]    (썸네일 그림을 영상 주소로 링크. 임베드는 변환되지 않는다)
+
+  만들지 않는 것 (발행하면 지워진다): hl · color · underline · divider
 """
 import argparse
 import html
@@ -42,10 +42,16 @@ import vc_config as C  # noqa: E402
 
 FG = {'red': '#fa5252', 'orange': '#fd7e14', 'mint': '#12b886', 'blue': '#228be6',
       'purple': '#7950f2', 'gray': '#868e96', 'green': '#40c057'}
-BG = {'yellow': ('#fff3bf', '#212529'), 'mint': ('#c3fae8', '#087f5b'), 'pink': ('#ffdeeb', '#a61e4d'),
-      'blue': ('#d0ebff', '#1864ab'), 'purple': ('#e5dbff', '#5f3dc4'), 'gray': ('#f1f3f5', '#495057')}
-UNDERLINE = {'solid': ('2.5px', 'solid'), 'dashed': ('2px', 'dashed'), 'double': ('4px', 'double'),
-             'marker': ('5px', 'solid')}
+
+# 발행하면 지워지는 꾸밈 → 대신 쓸 것 (ref/decorations.md)
+GONE = {
+    'hl': '형광펜(span background-color)은 발행하면 지워진다. 결론 한 줄 · 숫자는 **굵게**, '
+          '더 세게 보이려면 > 인용 한 줄로 뺀다',
+    'color': '글자색(span color)은 발행하면 지워진다. 경고 · 틀린 것은 **굵게** 나 > ⚠️ 인용으로 쓴다. '
+             '영어 · 숫자에 색이 꼭 필요하면 snip.py texcolor',
+    'underline': '밑줄(span border)은 발행하면 지워진다. 핵심어는 **굵게** 로 쓴다',
+    'divider': 'SVG 구분선은 발행하면 통째로 지워진다. 절 나누기는 --- 로 쓴다',
+}
 
 # 자주 쓰는 스택. 이름 → (표시 이름, 배경 hex, simple-icons 슬러그, 글자색)
 STACK = {
@@ -68,10 +74,6 @@ STACK = {
 }
 
 
-def span(text, style):
-    return f'<span style="{style}">{text}</span>'
-
-
 def shields(label, hexcolor, logo=None, logo_color='white'):
     q = {'style': 'flat-square'}
     if logo:
@@ -80,12 +82,6 @@ def shields(label, hexcolor, logo=None, logo_color='white'):
     lab = label.replace('-', '--').replace(' ', '_')
     url = f'https://img.shields.io/badge/{urllib.parse.quote(lab)}-{hexcolor}?{urllib.parse.urlencode(q)}'
     return f'![{label.replace("_", " ")}]({url})'
-
-
-def svg_line(inner, height=12, hexcolor='#12b886'):
-    # 폭은 본문 폭(100%)에 맞추고 세로는 고정. preserveAspectRatio=none 이라 가로로만 늘어난다
-    return (f'<svg width="100%" height="{height}" viewBox="0 0 600 {height}" preserveAspectRatio="none" '
-            f'fill="none" stroke="{hexcolor}">{inner}</svg>')
 
 
 def og_meta(url):
@@ -112,7 +108,6 @@ def main():
     ap.add_argument('args', nargs='*')
     ap.add_argument('--tone')
     ap.add_argument('--hex')
-    ap.add_argument('--style')
     ap.add_argument('--logo')
     ap.add_argument('--logo-color', default='white')
     ap.add_argument('--user')
@@ -122,20 +117,18 @@ def main():
     a = ap.parse_args()
     k, xs = a.kind, a.args
 
-    if k == 'hl':
-        bg, fg = BG[a.tone or 'yellow']
-        out = span(xs[0], f'background-color: {a.hex or bg}; color: {fg};')
-    elif k == 'color':
-        out = span(xs[0], f'color: {a.hex or FG[a.tone or "red"]};')
-    elif k == 'underline':
-        w, st = UNDERLINE[a.style or 'solid']
-        col = a.hex or ('#ffd43b' if a.style == 'marker' else '#12b886')
-        out = span(xs[0], f'border-width: 0 0 {w} 0; border-style: {st}; border-color: {col};')
-    elif k == 'key':
-        # Editor Plus 의 단축키 상자와 같은 모양. <kbd> 는 지워져서 span 테두리 + 인라인 코드로 만든다
-        box = ('background-color: #f1f3f5; color: #212529; border-width: 1px 1px 2px 1px; '
-               'border-style: solid; border-color: #adb5bd;')
-        out = ' + '.join(span(f'`{x}`', box) for x in xs)
+    if k in GONE:
+        sys.exit(f'{k}: {GONE[k]}')
+    if k == 'key':
+        # <kbd> 도, 테두리 span 도 발행하면 지워진다. 인라인 코드는 회색 상자로 남는다
+        out = ' + '.join(f'`{x}`' for x in xs)
+    elif k == 'texcolor':
+        # KaTeX 가 만든 span 의 color(#hex)는 남는다. 이름 색(tomato)은 지워지니 hex 로만 쓴다
+        col = a.hex or FG[a.tone or 'red']
+        text = xs[0].replace('\\', '').replace('{', '').replace('}', '').replace('$', '')
+        if re.search(r'[가-힣]', text):
+            print('한글은 KaTeX 글꼴이 아니라 다른 글꼴로 나와 본문과 어긋난다. **굵게** 를 권한다', file=sys.stderr)
+        out = f'$\\color{{{col}}}{{\\text{{{text}}}}}$'
     elif k == 'badge':
         out = shields(xs[0], (a.hex or '12b886').lstrip('#'), a.logo, a.logo_color)
     elif k == 'stack':
@@ -174,29 +167,18 @@ def main():
         out = f'| {cells} |\n|{"---|" * len(xs)}'
     elif k == 'img':
         out = f'<img src="{xs[0]}" width="{a.width or "60%"}">'
-    elif k == 'divider':
-        col = a.hex or '#12b886'
-        st = a.style or 'dashed'
-        if st == 'line':
-            inner = '<line x1="0" y1="6" x2="600" y2="6" stroke-width="2"/>'
-        elif st == 'dashed':
-            inner = '<line x1="0" y1="6" x2="600" y2="6" stroke-width="2" stroke-dasharray="10 6"/>'
-        elif st == 'dots':
-            inner = '<line x1="0" y1="6" x2="600" y2="6" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 14"/>'
-        else:  # wave
-            d = 'M0 6 ' + ' '.join(f'Q{x + 7.5} {0 if (x // 15) % 2 == 0 else 12} {x + 15} 6' for x in range(0, 600, 15))
-            inner = f'<path d="{d}" stroke-width="2"/>'
-        out = svg_line(inner, 12, col)
     elif k == 'progress':
         pct = max(0, min(100, float(xs[0])))
-        col = a.hex or '#12b886'
-        w = 6 * pct
-        bar = (f'<svg width="100%" height="14" viewBox="0 0 600 14" preserveAspectRatio="none">'
-               f'<path d="M0 0H600V14H0Z" fill="#e9ecef"/><path d="M0 0H{w:g}V14H0Z" fill="{col}"/></svg>')
-        out = bar + (f'\n{a.label}' if a.label else '')
+        label = a.label or '진행'
+        q = urllib.parse.quote
+        url = (f'https://img.shields.io/badge/{q(label.replace("-", "--"))}-{q(f"{pct:g}%")}-'
+               f'{(a.hex or "12b886").lstrip("#")}?style=flat-square')
+        out = f'![{label} {pct:g}%]({url})'
     elif k == 'youtube':
-        code = xs[0] + (f'?start={a.start}' if a.start else '')
-        out = f'\n!youtube[{code}]\n'
+        # !youtube[ID] 는 발행 화면에서 글자로 남는다. 썸네일 그림(img.youtube.com)을 영상 주소로 링크한다
+        vid = xs[0]
+        watch = f'https://www.youtube.com/watch?v={vid}' + (f'&t={a.start}s' if a.start else '')
+        out = f'[![{a.label or "YouTube 영상"}](https://img.youtube.com/vi/{vid}/hqdefault.jpg)]({watch})'
     else:
         sys.exit(f'모르는 종류: {k}')
     print(out)

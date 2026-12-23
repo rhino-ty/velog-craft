@@ -4,7 +4,7 @@
     {
       "id": 1,
       "prompt": "블로그 초안 draft.md 를 벨로그에 올릴 거야. 결론 문장에 노란 형광펜, 단축키는 키보드 모양으로 하고 싶은데 <mark> 랑 <kbd> 로 쓰면 돼? 미리보기에선 잘 보이던데",
-      "expected_output": "mark · kbd 는 발행하면 지워진다고 알리고 snip.py hl · key 의 span 조각으로 바꾼다. velog_lint.py 로 지워지는 것이 0인지 확인한다",
+      "expected_output": "mark · kbd 와 span style 형광펜은 발행하면 지워진다고 알린다. 결론 문장은 **굵게** 나 인용으로, 단축키는 인라인 코드(snip.py key)로 바꾼다. velog_lint.py 로 지워지는 것이 0인지 확인한다",
       "files": []
     },
     {

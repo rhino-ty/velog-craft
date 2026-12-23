@@ -13,8 +13,12 @@
     terms      단어 목록에 걸린 단어 (내부 정보일 수 있는 것)              확인할 것
                목록은 설정의 terms · 원고 경로로 고른 프로젝트의 terms · --terms 파일
   렌더 (벨로그 발행 화면 재현, scripts/render/velog-render.mjs)
-    render     미리보기에는 보이지만 발행하면 지워지는 태그 · 속성 · 스타일   고칠 것
-    embed      임베드 문법이 한 줄에 혼자 있지 않음                       고칠 것
+    render     발행 화면에서 지워지는 태그 · 속성 · 스타일 (대안을 같이 알린다)  고칠 것
+               2026-12 부터 글쓴이가 쓴 style 은 전부 지워진다: 형광펜 · 글자색 · 밑줄 · 키보드 상자 span 포함
+    embed      !youtube[…] 같은 임베드 문법 (발행 화면에서 변환되지 않고 글자로 남는다)  고칠 것
+               원문 <iframe src=youtube…> 은 남는지 확인하지 못했다                     확인할 것
+    bold       닫히지 않는 ** (발행 화면은 CommonMark 규칙이라 '**[링크](주소)**에' 처럼
+               닫는 ** 앞이 문장부호이고 뒤에 글자가 붙으면 ** 가 글자로 보인다)          고칠 것
     lang       벨로그가 색을 입히지 않는 코드 언어                         확인할 것
     checkbox   체크된 체크리스트 (발행하면 체크가 지워진다)                 확인할 것
     http       http 그림 · 링크                                            확인할 것
@@ -35,6 +39,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,8 +53,82 @@ PROFANITY = re.compile(r'ㅈㄴ|ㅅㅂ|ㅆㅂ|ㅂㅅ|씨발|시발(?!점)|씨바
 CLICHE = re.compile(r'살펴보겠습니다|알아보겠습니다|이 글에서는|오늘은 .{1,20}에 대해|결론적으로|다양한 방법|중요한 역할')
 IMG_LINE = re.compile(r'^\s*(!\[[^\]]*\]\([^)]*\)|<img\b|\[!\[)')
 EMBED = re.compile(r'!(youtube|twitter|codesandbox|codepen)\[')
-EMBED_ALONE = re.compile(r'\s*!(youtube|twitter|codesandbox|codepen)\[[^\]]+\]\s*')
-RULES = ['dash', 'corner', 'profanity', 'italic', 'cliche', 'terms', 'render', 'embed', 'lang', 'checkbox', 'http']
+# 지워지는 것 → 대신 쓸 것. 실측 근거는 ref/velog-renderer.md
+HINTS = [
+    (r'^<span style="(background-color|color|border)', '글자 꾸밈 span 은 발행하면 style 이 지워진다. '
+     '결론 · 숫자는 **굵게**, 경고는 > 인용, 단축키는 인라인 코드. 영어 · 숫자 색만 필요하면 snip.py texcolor'),
+    (r'^<span style=', 'span 의 style 은 발행하면 지워진다. 굵게 · 인용 · 제목(##)으로 바꾼다'),
+    (r'^<(mark|u)>', '**굵게** 로 바꾼다'),
+    (r'^<kbd>', '인라인 코드로 쓴다: `Ctrl` + `V` (snip.py key)'),
+    (r'^<(svg|path|line|rect|circle|text|g|polyline|polygon)[> ]', 'SVG 는 통째로 지워진다. 구분선은 ---, 그림은 PNG 로 올린다'),
+    (r'^<(sup|sub)>', '수식으로 쓴다: $H_2O$ · $x^2$'),
+    (r'^<(details|summary)>', '접기는 없다. 길면 글을 나눈다'),
+    (r'^<iframe', 'iframe 은 허용 밖 주소면 빈 상자가 된다. 유튜브는 snip.py youtube(썸네일 링크), 그 밖은 snip.py linkcard'),
+    (r'^<img style', '그림 크기는 width 속성으로 (snip.py img)'),
+    (r'^<\w+ style=', '정렬 · 크기 style 은 지워진다. 그림은 원래 가운데, 글자 크기는 제목(##)으로'),
+]
+
+
+def lines_with(md, what):
+    # '<span style="color:…">' → span 태그에 style 이 있는 행, '<svg>' → <svg 가 있는 행 (코드 블록 밖)
+    m = re.match(r'<([\w-]+)(?:[ ]([\w-]+))?', what)
+    if not m:
+        return ''
+    tag, attr = m.group(1), m.group(2)
+    pat = re.compile(rf'<{tag}\b' + (rf'[^>]*\b{attr}\s*=' if attr else ''), re.I)
+    hits, fence = [], False
+    for i, raw in enumerate(md.split('\n'), 1):
+        if raw.strip().startswith('```'):
+            fence = not fence
+            continue
+        if not fence and pat.search(re.sub(r'`[^`]*`', '', raw)):
+            hits.append(f'{i}행')
+    return ' · '.join(hits[:5]) + (' 외' if len(hits) > 5 else '')
+
+
+def lines_with_text(md, pattern):
+    hits, fence = [], False
+    for i, raw in enumerate(md.split('\n'), 1):
+        if raw.strip().startswith('```'):
+            fence = not fence
+            continue
+        if not fence and re.search(pattern, raw):
+            hits.append(f'{i}행')
+    return ' · '.join(hits[:5])
+
+
+def hint_for(what):
+    for pat, hint in HINTS:
+        if re.search(pat, what):
+            return hint
+    return ''
+RULES = ['dash', 'corner', 'profanity', 'italic', 'cliche', 'terms', 'render', 'embed', 'bold', 'lang', 'checkbox',
+         'http']
+
+
+def _kind(ch):
+    if ch is None or ch.isspace():
+        return 'space'
+    return 'punct' if unicodedata.category(ch)[0] in 'PS' else 'word'
+
+
+def broken_bold(line):
+    # CommonMark 의 왼쪽 · 오른쪽 flanking 규칙으로 ** 짝을 맞춰 보고, 짝이 안 맞는 ** 의 위치를 돌려준다.
+    # 발행 화면(2026-12 새 화면)이 이 규칙을 따른다: '**[GitHub 이슈](주소)**에' 의 ** 가 글자로 남았다
+    runs = [m.start() for m in re.finditer(r'(?<!\*)\*\*(?!\*)', line)]
+    opened, bad = [], []
+    for i in runs:
+        p = _kind(line[i - 1] if i > 0 else None)
+        n = _kind(line[i + 2] if i + 2 < len(line) else None)
+        can_open = n != 'space' and (n != 'punct' or p in ('space', 'punct'))
+        can_close = p != 'space' and (p != 'punct' or n in ('space', 'punct'))
+        if can_close and opened:
+            opened.pop()
+        elif can_open:
+            opened.append(i)
+        else:
+            bad.append(i)
+    return bad + opened
 
 
 def strip_code(line):
@@ -113,8 +192,15 @@ def lint_lines(md, rep, terms):
         for pat, src in terms:
             if re.search(pat, line):
                 rep.add('warn', 'terms', f'내부 정보일 수 있음 ({src}: {pat}). 공개해도 되는 값인지 확인', i, raw)
-        if EMBED.search(line) and not EMBED_ALONE.fullmatch(raw):
-            rep.add('error', 'embed', '임베드는 한 줄에 그것만 둔다 (앞뒤에 글자가 있으면 변환되지 않는다)', i, raw)
+        if '**' in line and broken_bold(re.sub(r'`[^`]*`', '', raw)):
+            rep.add('error', 'bold', '** 가 닫히지 않아 글자로 보인다. 닫는 ** 앞이 ) > 같은 문장부호면 바로 뒤에 글자를 붙이지 않는다: '
+                    "'**[이슈](주소)**에' → '[**이슈**](주소)에'", i, raw)
+        if re.search(r'<iframe[^>]*youtube', line):
+            rep.add('warn', 'embed', '원문 유튜브 iframe 은 남는지 확인하지 못했다. 확실하게는 snip.py youtube(썸네일 링크)', i, raw)
+        if EMBED.search(line):
+            rep.add('error', 'embed', '임베드 문법은 발행 화면에서 변환되지 않고 글자로 남는다 (!youtube · !twitter 실측, '
+                    '!codepen · !codesandbox 는 같은 문법이라 같다고 본다). 유튜브는 snip.py youtube, '
+                    '그 밖은 snip.py linkcard 로 바꾼다', i, raw)
         if re.match(r'\s*[-*] \[[xX]\]', raw):
             rep.add('warn', 'checkbox', '체크된 체크리스트: 발행하면 체크가 지워진다. ✅ 같은 글자로 쓴다', i, raw)
         if re.search(r'\]\(http://|src="http://', raw):
@@ -143,8 +229,17 @@ def lint_render(md, fence_langs, rep):
     finally:
         tmp.unlink(missing_ok=True)
     for s in json.loads(r.stdout or '[]'):
+        where = lines_with(md, s['what'])
+        if s['what'].startswith('<iframe') and not lines_with(md, '<iframe>'):
+            continue  # 임베드 문법이 낳은 iframe 은 [embed] 가 줄 번호와 함께 알린다
+        hint = hint_for(s['what'])
+        if s['what'].startswith('<span style') and not where:
+            # 글쓴이가 쓴 span 이 없으면 수식(\colorbox 등)이 만든 style 이다
+            where = lines_with_text(md, r'\\colorbox|\\fcolorbox')
+            hint = '수식 \\colorbox 의 배경색은 발행하면 지워진다. **굵게** 로 바꾼다'
         rep.add('error', 'render', f'발행하면 지워짐: {s["what"]} ×{s["lost"]}'
-                + (f'  (예: {s["example"]})' if s.get('example') else ''))
+                + (f'  ({where})' if where else '')
+                + (f'  (예: {s["example"]})' if s.get('example') else '') + (f'  → {hint}' if hint else ''))
 
 
 def main():

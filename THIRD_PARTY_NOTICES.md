@@ -11,11 +11,14 @@
 - `apps/web/src/lib/katexWhiteList.ts`
 
 Changes: `img` keeps `alt`, `width` and `height` (velog-io/velog keeps `src` only), and the Prism
-language list adds `dart` and `docker`. Both changes match what velog.io's post page keeps, checked
-against published posts on 2026-12-08 (see `ref/velog-renderer.md`). Velog's own embed output loses a
-few iframe attributes to its sanitizer; the report ignores those.
+language list adds `dart` and `docker` (checked against published posts on 2026-12-08). After velog.io
+moved its post page to a new client in December 2026, the published-side render was changed again to
+match public posts measured on 2026-12-23: author-written `style` attributes and `<svg>` are removed
+before KaTeX runs, `background-color` is dropped from KaTeX span styles, and the embed plugin is not
+applied (see `ref/velog-renderer.md`). Velog's own embed output loses a few iframe attributes to its
+sanitizer; the report ignores those.
 
-`velopert/velog-client`, which renders velog.io's post page, has no license file. No code was taken
+`velopert/velog-client`, which rendered velog.io's post page until December 2026, has no license file. No code was taken
 from it; it was read only to confirm which tags and attributes survive.
 
 ```text

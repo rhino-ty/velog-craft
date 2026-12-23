@@ -8,14 +8,14 @@ An agent skill for writing, decorating, checking and thumbnailing posts on [velo
 
 ## Why
 
-velog's editor preview does not run the sanitizer that the published page runs. `<mark>`, `<details>` and `font-size` look fine in the preview and disappear on publish, and those are exactly what an AI reaches for when asked to "highlight this".
+velog's published page sanitizes HTML and drops a lot. Since December 2026 it drops every author-written `style` attribute, so `<span style>` highlighter, text color and underline (including what browser extensions such as Velog Editor Plus insert), inline `<svg>` and `!youtube[ID]` embeds no longer survive. `<mark>`, `<details>` and `font-size` were already gone. These are exactly what an AI reaches for when asked to "highlight this".
 
-velog-craft runs velog's render and sanitize configuration locally, so the agent only emits markup that survives publishing and reports anything that will be stripped. It reproduces what browser extensions such as Velog Editor Plus do (the output is the same `<span style>`), without an extension.
+velog-craft replays the published page locally, matched against public posts (source and samples in `ref/velog-renderer.md`), so the agent only emits markup that survives, reports anything that will be stripped, and names what to use instead.
 
 ## What it does
 
-- **Decorations that survive**: highlighter, text color, underline styles, keyboard keys, tech badges and stack rows, view counters, velog profile card, GitHub repo card, link cards from og:image, image width and side-by-side images, SVG dividers, progress bars, YouTube embeds. A test renders every snippet through the sanitizer.
-- **Pre-publish lint**: stripped tags, attributes and styles; embeds not alone on their line; code languages velog does not highlight; Korean style tells (em dash and semicolons in Korean prose, corner brackets, clichés, profanity); words from your own "do not publish" lists.
+- **Decorations that survive**: keyboard keys as inline code, math-colored English and numbers, tech badges and stack rows, view counters, velog profile card, GitHub repo card, link cards from og:image, image width and side-by-side images, progress badges, YouTube thumbnail links. A test renders every snippet through the sanitizer. Highlighter, text color, underline and SVG dividers refuse with an alternative.
+- **Pre-publish lint**: stripped tags, attributes and styles with what to use instead; embed syntax; code languages velog does not highlight; Korean style tells (em dash and semicolons in Korean prose, corner brackets, clichés, profanity); words from your own "do not publish" lists.
 - **Drafts in your voice**: reads your voice file, hands over a plain draft, then proposes decorations tied to specific sentences for you to pick.
 - **Thumbnails**: 2:1 at 2400×1200 from HTML templates (plain title, photo with logo, Windows 98 setup wizard, Windows 98 error cascade).
 - **Read-only API**: your series names, title patterns and post bodies via velog's public GraphQL.
