@@ -25,7 +25,7 @@
                원문 <iframe src="https://www.youtube.com/embed/…"> 은 재생기로 남는다      참고
     bold       닫히지 않는 ** (발행 화면은 CommonMark 규칙이라 '**[링크](주소)**에' 처럼
                닫는 ** 앞이 문장부호이고 뒤에 글자가 붙으면 ** 가 글자로 보인다)          고칠 것
-    lang       벨로그가 색을 입히지 않는 코드 언어                         확인할 것
+    lang       벨로그가 색을 입히지 않는 코드 언어, 그림으로 안 그려지는 mermaid  확인할 것
     checkbox   체크된 체크리스트 (발행하면 체크가 지워진다)                 확인할 것
     http       http 그림 · 링크                                            확인할 것
     image      올리지 않은 그림 경로 (노션 내보내기의 Untitled.png 같은 상대 경로)  확인할 것
@@ -317,7 +317,12 @@ def lint_lines(md, rep):
     for i, raw in enumerate(md.split('\n'), 1):
         if raw.strip().startswith('```'):
             if not in_fence:
-                fence_langs.append((i, raw.strip().lstrip('`').strip()))
+                lang = raw.strip().lstrip('`').strip()
+                if lang.lower().split()[:1] == ['mermaid']:
+                    rep.add('warn', 'lang', 'mermaid 는 발행 화면에서 그림으로 그려지지 않고 코드 글자로 보인다 (이 스킬이 2026-12-23 에 공개 글로 잰 기록). '
+                            '도식을 보이려면 mermaid.live 나 mmdc 로 PNG 를 만들어 올린다. 문법을 보여 주는 글이면 그대로 둔다', i, raw)
+                else:
+                    fence_langs.append((i, lang))
             in_fence = not in_fence
             prev_is_img = False
             continue

@@ -308,6 +308,19 @@ class LintChecks(Isolated):
         rep, _ = self.lint(md, '--off', 'render,lang')
         self.assertNotIn('leak', self.rules(rep, 'warn'), rep['warn'])
 
+    def test_mermaid_is_not_drawn(self):
+        # 발행 화면은 mermaid 를 그리지 않는다. 렌더 재현 없이도 알린다
+        rep, code = self.lint('```mermaid\ngraph LR\n  A --> B\n```\n', '--off', 'render')
+        msgs = [x for x in rep['warn'] if x['rule'] == 'lang']
+        self.assertEqual([x['line'] for x in msgs], [1], msgs)
+        self.assertIn('그림으로 그려지지 않고', msgs[0]['msg'])
+        self.assertIn('PNG', msgs[0]['msg'])
+        self.assertEqual(code, 0)  # 문법을 보여 주는 글일 수도 있어 확인할 것이다
+
+    def test_mermaid_word_elsewhere_is_ignored(self):
+        rep, _ = self.lint('`mermaid` 로 그렸다.\n\n```bash\nnpx mermaid\n```\n', '--off', 'render')
+        self.assertNotIn('lang', self.rules(rep, 'warn'))
+
     def test_html_comment(self):
         md = ('앞 문단\n\n<!-- 메모: 대표님 확인 -->\n\n<!--\n여러 줄\n-->\n\n'
               '```html\n<!-- 코드 안 -->\n```\n\n`<!-- 인라인 코드 -->`\n')

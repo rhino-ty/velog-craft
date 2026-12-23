@@ -39,6 +39,7 @@
 | `ol` 의 `start` | 남는다 | `@ubin_ing` |
 | 닫는 `**` 앞이 문장부호이고 뒤에 글자가 붙은 굵게 (`**[링크](주소)**에`, `**<span>…</span>**도`) | **굵게가 안 되고 `**` 가 글자로 보인다** (CommonMark 규칙). 로컬 재현의 옛 해석기는 굵게로 그려서 못 잡는다. 검사기 `[bold]` 가 잡는다 | `@0verfl0w767` (3곳. 화면 strong 9개, 옛 해석기 12개) |
 | 본문에 `#` (h1) 이 있을 때 | 제목이 한 단계씩 내려간다 (h1 → h2, h2 → h3) | `@0verfl0w767`, `@kdoubleh22` |
+| ```` ```mermaid ```` 코드 블록 | **그림으로 그려지지 않는다.** `<pre><code class="language-mermaid">` 그대로 코드 글자로 보인다. 본문에 svg 가 없고 mermaid 스크립트도 불러오지 않는다 (flowchart · sequence · class · state · ER · gantt · mindmap · gitGraph · timeline) | `@byeongjunmin00` (4개), `@wumonga` (10개), `@alphanewbie` (5개). 모두 끝까지 내린 뒤 스크립트 실행 뒤 DOM 으로 확인 |
 | 코드 블록 색 | Prism 꼴 `token` 클래스가 보인다. 언어 목록은 다시 재지 않았다 | |
 
 ### 로컬 재현 (`scripts/render/velog-render.mjs`)
