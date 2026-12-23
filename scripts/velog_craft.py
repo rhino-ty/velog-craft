@@ -152,13 +152,14 @@ def cmd_doctor(a):
             msg = check_file(v, '문체')
             line(msg.startswith('✓'), msg[2:])
     if a.online:
+        from velog_api import API  # 주소는 velog_api.py 한 곳에 둔다
         try:
-            req = urllib.request.Request('https://v2.velog.io/graphql', data=b'{"query":"{__typename}"}',
+            req = urllib.request.Request(API, data=b'{"query":"{__typename}"}',
                                          headers={'Content-Type': 'application/json', 'User-Agent': 'velog-craft'})
             ok = urllib.request.urlopen(req, timeout=10).status == 200
         except Exception:  # noqa: BLE001
             ok = False
-        line(ok, 'velog API (v2.velog.io/graphql)', '네트워크 확인. 시리즈 · 글 읽기만 안 되고 나머지는 된다')
+        line(ok, f'velog API ({API})', '네트워크 확인. 시리즈 · 글 읽기만 안 되고 나머지는 된다')
     print('문제 없음' if not bad else f'문제 {bad}개')
     sys.exit(1 if bad else 0)
 
